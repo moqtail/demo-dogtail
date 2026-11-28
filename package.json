@@ -18,8 +18,7 @@
     "vitest": "^5.1.0"
   },
   "dependencies": {
-    "moqtail": "^0.16.0",
-    "posthog-js": "^1.447.10"
+    "moqtail": "^0.16.0"
   },
   "packageManager": "npm@12.2.2",
   "allowScripts": {

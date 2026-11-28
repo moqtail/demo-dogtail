@@ -51,7 +51,6 @@ import {
   wrapDist,
 } from './game'
 import { BOOM_LIFE, drawFrame, type Boom, type View } from './draw'
-import { startAnalytics } from './analytics'
 import { connect, syncClock, type Senders } from './net'
 import { Ace, type Level } from './ace'
 import type { Brain } from './brain'
@@ -65,7 +64,6 @@ const params = new URLSearchParams(location.search)
 // The join screen can change it (see the Relay field).
 const DEFAULT_RELAY = __CERT_HASH__ ? `moqt://${location.hostname}:4433` : 'moqt://relay.n1.fra.moqtail.dev'
 const me = Math.random().toString(16).slice(2, 8)
-const analytics = startAnalytics(me) // at page load, so visits that never join count too
 const debug = params.has('debug') // ?debug: network stats shown from the start
 const clock = syncClock() // starts now, so it is ready by the time the player has joined
 
@@ -478,7 +476,6 @@ joinForm.hidden = true
 const leave = document.getElementById('leave')!
 leave.hidden = false
 leave.addEventListener('click', () => location.reload())
-const joinedAt = Date.now()
 hud.textContent = 'Connecting…'
 
 // Network stats panel: ?debug, the S key or Settings → Network.
@@ -565,13 +562,6 @@ const net = { ...tellAll(me, conn), joinRtt: conn.joinRtt }
 
 stats?.setRtt(net.joinRtt)
 
-const device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'desktop'
-analytics.track('join', { room, device })
-// Leaving: closing the tab, Leave (which reloads) or switching away on a phone all fire pagehide.
-addEventListener('pagehide', () =>
-  analytics.track('leave', { room, seconds: Math.round((Date.now() - joinedAt) / 1000), kills, deaths }),
-)
-setInterval(() => analytics.track('room_size', { room, players: peers.size + 1 }), 60_000)
 spawnedAt = performance.now() // the first pulse plays once you're in, not behind the join screen
 
 // Aces: while fewer than ROOM_FILL people are in the room, pilots trained with reinforcement learning
@@ -638,7 +628,7 @@ setInterval(() => aces.forEach((a) => a.meta()), 2000)
 // two joining at once may both stay, which is fine.
 setTimeout(() => {
   if (peers.size + 1 > ROOM_CAP)
-    (analytics.track('room_full', { room }), location.replace(`?room=${randomRoom()}&full=${encodeURIComponent(room)}`))
+    location.replace(`?room=${randomRoom()}&full=${encodeURIComponent(room)}`)
 }, 1500)
 
 // Meta goes out on join, on every score change and every 2 s: the repeats reach players who join
